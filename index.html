@@ -1,760 +1,861 @@
-<!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>نظام ذكي للتحكم في انقسام الخلايا السرطانية</title>
+<!DOCTYPE html>
+	<html lang="en">
+	<head>
+		<title>مكتبه آسيل</title>
+		<meta charset="utf-8">
+	    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+	    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+	    <meta name="format-detection" content="telephone=no">
+	    <meta name="apple-mobile-web-app-capable" content="yes">
+	    <meta name="author" content="">
+	    <meta name="keywords" content="">
+	    <meta name="description" content="">
 
-  <!-- Three.js -->
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/controls/OrbitControls.js"></script>
+	    <link rel="stylesheet" type="text/css" href="css/normalize.css">
+	    <link rel="stylesheet" type="text/css" href="icomoon/icomoon.css">
+	    <link rel="stylesheet" type="text/css" href="css/vendor.css">
+	    <link rel="stylesheet" type="text/css" href="style.css">
 
-  <style>
-    /* ===========================================================
-       Base styles
-       =========================================================== */
-    :root{
-      --accent1:#7b5eff;
-      --accent2:#ff5fd2;
-      --muted:#cfcfcf;
-      --glass: rgba(255,255,255,0.02);
-      --bg-dark: #060407;
-    }
-    *{box-sizing:border-box;margin:0;padding:0}
-    html,body{height:100%;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;background:var(--bg-dark);color:#fff}
-    body{direction:rtl;overflow-x:hidden}
+		<!-- script
+		================================================== -->
+		<script src="js/modernizr.js"></script>
 
-    /* ===========================================================
-       Fixed canvases and decorative containers
-       =========================================================== */
+	</head>
 
-    /* starfield 2D canvas - behind everything */
-    #starfield {
-      position:fixed;
-      inset:0;
-      z-index:0;
-      pointer-events:none;
-      display:block;
-      width:100%;
-      height:100%;
-    }
-
-    /* three-wrap (3D scene with multiple DNA) - above starfield */
-    #three-wrap {
-      position:fixed;
-      inset:0;
-      z-index:15;
-      pointer-events:none;
-      width:100%;
-      height:100%;
-    }
-
-    /* dna-wrap small decorative DNA on the left (moved to left as requested) */
-    #dna-wrap {
-      position:fixed;
-      left:28px; /* <-- DNA الكبير على اليسار */
-      top:50%;
-      transform:translateY(-50%);
-      width:260px;
-      height:420px;
-      z-index:40;
-      pointer-events:none;
-      opacity:0.95;
-      mix-blend-mode:screen;
-    }
-
-    /* small subtle halo behind dna to blend with video colors */
-    #dna-glow {
-      position:fixed;
-      left:46px; /* <-- match dna-wrap on left */
-      top:50%;
-      transform:translateY(-50%);
-      width:420px;
-      height:520px;
-      z-index:11;
-      pointer-events:none;
-      mix-blend-mode:screen;
-      opacity:0.55;
-    }
-
-    /* ===========================================================
-       Page layout
-       =========================================================== */
-
-    main { position:relative; z-index:6; }
-
-    /* each section is full screen */
-    section {
-      position:relative;
-      min-height:100vh;
-      display:flex;
-      align-items:center;
-      padding:60px 6%;
-      overflow:hidden;
-      z-index:10;
-      scroll-snap-align:start;
-    }
-
-    /* background video styles */
-    .bg-video {
-      position:absolute;
-      inset:0;
-      width:100%;
-      height:100%;
-      object-fit:cover;
-      z-index:1;
-      filter:contrast(1.02) saturate(1.05);
-    }
-
-    /* translucent overlay to keep text legible */
-    .overlay {
-      position:absolute;
-      inset:0;
-      z-index:2;
-      background: linear-gradient(180deg, rgba(6,4,10,0.28), rgba(6,4,10,0.62));
-      backdrop-filter: blur(0.6px);
-    }
-
-    /* content container - two column layout: text + visual */
-    .container {
-      position:relative;
-      z-index:3;
-      max-width:1200px;
-      margin:0 auto;
-      display:flex;
-      gap:36px;
-      align-items:center;
-    }
-
-    .left {
-      width:44%;
-      min-width:280px;
-      padding-top:10px;
-    }
-
-    .eyebrow {
-      color:var(--muted);
-      margin-bottom:10px;
-      font-size:13px;
-    }
-
-    h1 {
-      font-size:44px;
-      line-height:1.05;
-      margin:0 0 12px 0;
-      font-weight:700;
-      color:transparent;
-      background:linear-gradient(90deg,var(--accent1),var(--accent2));
-      -webkit-background-clip:text;
-      background-clip:text;
-    }
-
-    p.lead {
-      color:#e0e0e0;
-      line-height:1.6;
-      margin:0 0 18px 0;
-    }
-
-    .glass {
-      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
-      padding:18px;
-      border-radius:12px;
-      color:#ddd;
-      max-width:720px;
-      box-shadow:0 20px 60px rgba(0,0,0,0.5);
-    }
-
-    .visual {
-      flex:1;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-    }
-
-    .placeholder {
-      width:62%;
-      height:70%;
-      border-radius:20px;
-      overflow:hidden;
-      box-shadow:0 40px 120px rgba(0,0,0,0.6);
-    }
-
-    .placeholder img { width:100%; height:100%; object-fit:cover; display:block; }
-
-    /* fade-up animation for in-view text */
-    .fade-up {
-      transform: translateY(24px);
-      opacity:0;
-      transition: all 700ms cubic-bezier(.2,.9,.2,1);
-      will-change: transform, opacity;
-    }
-    .fade-up.in {
-      transform: translateY(0);
-      opacity:1;
-    }
-
-    /* responsive adjustments */
-    @media (max-width:1000px) {
-      .container { flex-direction:column; align-items:flex-start; }
-      #dna-wrap, #three-wrap, #dna-glow { display:none; }
-      h1 { font-size:32px; }
-      .placeholder { width:100%; height:220px; border-radius:12px; }
-    }
-
-    @media (max-width:600px) {
-      section { padding:36px 5%; }
-      h1 { font-size:26px; }
-      p.lead { font-size:14px; line-height:1.5; }
-    }
-
-    /* Misc tiny helpers - keep original look */
-    .section-subtitle { color:#fff; font-size:22px; margin-bottom:10px; }
-    .article { color:#e8e8ee; line-height:1.75; font-size:15px; text-align:right; direction:rtl; }
-    .article strong { color:#fff; }
-
-    /* Keep vertical scroll snapping smooth */
-    html { scroll-behavior:smooth; scroll-snap-type: y mandatory; }
-    main { scroll-snap-type: y mandatory; }
-
-    /* add a subtle scanning light effect for aesthetics (kept minimal) */
-    .scan {
-      position:absolute;
-      inset:0;
-      z-index:5;
-      pointer-events:none;
-      background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.012), rgba(255,255,255,0));
-      mix-blend-mode:overlay;
-      opacity:0.6;
-    }
-
-    /* Extra spacing to ensure code readability and length (no visual change) */
-    /* ................................................................... */
-    /* ................................................................... */
-    /* ................................................................... */
-
-  </style>
-</head>
 <body>
 
-  <!-- Starfield canvas (2D) -->
-  <canvas id="starfield"></canvas>
+<div id="header-wrap">
+	
 
-  <!-- Three.js overlay for many small DNA helices -->
-  <div id="three-wrap"></div>
 
-  <!-- small decorative DNA panel on the left (big DNA) -->
-  <div id="dna-glow"></div>
-  <div id="dna-wrap"></div>
+					</div><!--top-right-->
+				</div>
+				
+			</div>
+		</div>
+	</div><!--top-content-->
 
-  <!-- invisible scan overlay (decorative) -->
-  <div class="scan" aria-hidden="true"></div>
+	<header id="header">
+		<div class="container">
+			<div class="row">
 
-  <main>
+				<div class="col-md-2">
+					<div class="main-logo">
+						<a href="index.html"><img src="images/logo3.png" alt="logo"></a>
+					</div>
 
-    <!-- ===========================
-         SECTION 1: Title + Introduction
-         =========================== -->
-    <section id="sec1">
-      <video class="bg-video" autoplay muted loop playsinline src="/mnt/data/PinDown.io_@uiaspect_1761310019.mp4"></video>
-      <div class="overlay"></div>
+				</div>
 
-      <div class="container">
-        <div class="left fade-up">
-          <div class="eyebrow">عنوان المشروع</div>
+				<div class="col-md-10">
+					
+					<nav id="navbar">
+						<div class="main-menu stellarnav">
+							<ul class="menu-list">
+								<li class="menu-item active"><a href="#home" data-effect="Home">Home</a></li>
+								<li class="menu-item has-sub">
+									<a href="#pages" class="nav-link" data-effect="Pages">Pages</a>
 
-          <!-- main project title (replaces English title) -->
-          <h1>نظام ذكي للتحكم في انقسام الخلايا السرطانية باستخدام بروتين معدل Endonuclease IV</h1>
+									<ul>
+								        <li class="active"><a href="index.html">Home</a></li>
+<li><a href="blog.html">المزيد من كتبنا</a></li>
+	
+	
+		      
+								     </ul>
 
-          <div class="glass">
-            <div class="article">
-              <strong>المقدمة:</strong>
-              <br><br>
-              تُعد الخلايا السرطانية واحدة من أعقد التحديات الطبية، إذ تتميز بقدرتها على الانقسام المستمر وتجاهل آليات التنظيم الذاتي. يهدف هذا المشروع إلى تطوير نظام علاجي جيني ذاتي التنظيم يعتمد على تعديل بروتين Endonuclease IV ليصبح أداة للتحكم المؤقت في انقسام الخلايا السرطانية مع الحد من سُميته.
-              <br><br>
-              <br>
-            </div>
-          </div>
-        </div>
+								</li>
 
-        <div class="visual fade-up">
-          <div class="placeholder"><img src="/mnt/data/frames/frame_0000.png" alt="frame"></div>
-        </div>
-      </div>
-    </section>
+								<li class="menu-item"><a href="#latest-blog" class="nav-link" data-effect="Articles">تواصل معنا</a></li>
 
-    <!-- ===========================
-         SECTION 2: The core idea & modifications
-         =========================== -->
-    <section id="sec2">
-      <video class="bg-video" autoplay muted loop playsinline src="/mnt/data/PinDown.io_@uiaspect_1761310019.mp4"></video>
-      <div class="overlay"></div>
+							</ul>
 
-      <div class="container">
-        <div class="left fade-up">
-          <div class="eyebrow">الفكرة الأساسية</div>
-          <h1>الفكرة الأساسية والتعديلات البروتينية</h1>
+							<div class="hamburger">
+				                <span class="bar"></span>
+				                <span class="bar"></span>
+				                <span class="bar"></span>
+				            </div>
 
-          <div class="glass">
-            <div class="article">
-              <strong>الفكرة الأساسية:</strong>
-              <br><br>
-              البروتين <strong>Endonuclease IV</strong> الذي تنتجه بكتيريا <em>Escherichia coli</em> يمتلك نشاطًا تحفيزيًا قويًا يؤدي إلى كسر جزيئات الـDNA، مما يمنع استخدامه المباشر في العلاج.
-              <br><br>
-              في هذا المشروع، يتم تعديل البروتين وراثيًا لتقليل نشاط موقعه التحفيزي دون تغيير البنية العامة، بحيث يحتفظ بقدرته على الارتباط بالـDNA لكن دون التسبب في تلف قاتل.
-              <br><br>
-              <strong>تعديلات نوعية في الأحماض الأمينية:</strong>
-              <br><br>
-              • <strong>CYS 109 → Serine</strong> لتقليل النشاط التحفيزي.<br>
-              • <strong>His 165 → Asparagine</strong> لإضعاف نقل البروتون اللازم للتفاعل الكيميائي.<br>
-              • <strong>Asp 187</strong> يُترك كما هو للحفاظ على التوازن البنيوي للموقع النشط.
-              <br><br>
-              النتيجة المتوقعة: انخفاض النشاط الإنزيمي بنسبة <strong>70–80٪</strong>، ما يسمح للبروتين بإيقاف الانقسام الخلوي مؤقتًا دون قتل الخلية.
-              <br><br>
-              <br>
-            </div>
-          </div>
-        </div>
+						</div>
+					</nav>
 
-        <div class="visual fade-up">
-          <div class="placeholder"><img src="/mnt/data/frames/frame_0005.png" alt="frame"></div>
-        </div>
-      </div>
-    </section>
+				</div>
 
-    <!-- ===========================
-         SECTION 3: Control, genetic support, feedback & conclusion
-         =========================== -->
-    <section id="sec3">
-      <video class="bg-video" autoplay muted loop playsinline src="/mnt/data/PinDown.io_@uiaspect_1761310019.mp4"></video>
-      <div class="overlay"></div>
+			</div>
+		</div>
+	</header>
+		
+</div><!--header-wrap-->
 
-      <div class="container">
-        <div class="left fade-up">
-          <div class="eyebrow">التحكم والدعم والنتيجة النهائية</div>
-          <h1>آليات التحكم الجيني والنتائج المتوقعة</h1>
+<section id="billboard">
 
-          <div class="glass">
-            <div class="article">
-              <strong>التحكم في النشاط والانتقائية:</strong>
-              <br>
-              يتم تحميل البروتين المعدل داخل Nanocarriers لضمان وصوله الآمن إلى الخلايا السرطانية فقط، مع إمكانية تنشيطه موضعيًا باستخدام Beta-ray، مما يوفر تحكمًا زمنيًا دقيقًا ويقلل السمية على الأنسجة السليمة.
-              <br><br>
+	<div class="container">
+		<div class="row">
+			<div class="col-md-12">
 
-              <strong>الدعم الجيني وإصلاح الـDNA:</strong>
-              <br>
-              يُدمج جين <strong>p53</strong> الاصطناعي داخل الخلية للمساعدة في إصلاح تلف الـDNA بعد التوقف المؤقت للانقسام، مما يسمح بعودة الخلية السليمة إلى دورة انقسام طبيعية.
-              <br><br>
+				<button class="prev slick-arrow">
+					<i class="icon icon-arrow-left"></i>
+				</button>
 
-              <strong>التحكم متعدد الإشارات (Multi-signal Promoters):</strong>
-              <br>
-              لتأمين فعالية النظام في مختلف أنواع السرطان، يتم ربط تعبير البروتين المعدل بمحفزات متعددة الحساسية مثل:
-              <ul style="margin:6px 0 6px 18px; text-align:right;">
-                <li><strong>Cyclin B1:</strong> ينشط في مرحلة الانقسام (M phase).</li>
-                <li><strong>p21:</strong> ينشط عند وجود إجهاد خلوي أو تلف في الـDNA.</li>
-                <li><strong>ATM:</strong> يستشعر تلف المادة الوراثية ويطلق استجابة إصلاحية.</li>
-                <li>محفزات خاصة بالسرطان مثل <strong>TERT</strong> و<strong>Survivin</strong>.</li>
-                <li>إشارات أيضية مثل <strong>ROS</strong> و<strong>HIF</strong> لضمان التفعيل في حالات الإجهاد الأيضي أو نقص الأكسجين.</li>
-              </ul>
-              <br>
+				<div class="main-slider pattern-overlay">
+					<div class="slider-item">
+						<div class="banner-content">
+							<h2 class="banner-title">مكتبه آسيل</h2>
+							<p>مرحبًا بك في عالم القراءة — تجربة كتب متكاملة في جميع التصنيفات.</p>
+						</div><!--banner-content--> 
+						<img src="images/main-banner1.jpg" alt="banner" class="banner-image">
+					</div><!--slider-item-->
 
-              <strong>الإضافة الجديدة: p21 وATM الاصطناعيان:</strong>
-              <br>
-              لتجاوز مشكلة الخلايا السرطانية التي فقدت وظيفة p21 أو ATM الطبيعية، يُضاف نسخ اصطناعية منهما داخل النظام، يتم التحكم فيها عبر محفزات حساسة لإشارات الورم فقط. هذه النسخ تعمل على استعادة آلية الإصلاح الخلوي حتى في غياب الجينات الأصلية.
-              <br><br>
+					<div class="slider-item">
+						<div class="banner-content">
+							<h2 class="banner-title">Assel book store </h2>
+							<p>مكتبة أسيل توفر مجموعة متنوعة من الكتب الأدبية والثقافية لجميع القراء.</p>
+						</div><!--banner-content--> 
+						<img src="images/main-banner2.jpg" alt="banner" class="banner-image">
+					</div><!--slider-item-->
 
-              <strong>آلية التغذية الراجعة (Feedback Control):</strong>
-              <br>
-              النظام مزوّد بآلية مراقبة ذاتية: إذا حاولت الخلية تعطيل أي جزء من مكوناته، يتم تفعيل جينات احتياطية تؤدي إلى الموت الذاتي (Apoptosis). بهذا الشكل، تصبح مقاومة الخلية للعلاج شبه مستحيلة.
-              <br><br>
+				</div><!--slider-->
+					
+				<button class="next slick-arrow">
+					<i class="icon icon-arrow-right"></i>
+				</button>
+				
+			</div>
+		</div>
+	</div>
+	
+</section>
 
-              <strong>النتيجة النهائية:</strong>
-              <br>
-              النظام المقترح يمثل نموذجًا متقدمًا للعلاج الذاتي الذكي للسرطان، يجمع بين:
-              <ul style="margin:6px 0 6px 18px; text-align:right;">
-                <li>التعديل البروتيني الموجه.</li>
-                <li>التنظيم الجيني المتعدد الإشارات.</li>
-                <li>آلية الإصلاح الذاتي للـDNA.</li>
-                <li>نظام استشعار ورد فعل فوري.</li>
-              </ul>
-              <br>
-              ما ينتج عنه علاج دقيق، انتقائي، وآمن، قادر على التحكم في انقسام الخلايا السرطانية دون الإضرار بالخلايا السليمة.
-              <br><br>
-            </div>
-          </div>
-        </div>
+<section id="client-holder" data-aos="fade-up">
+	<div class="container">
+		<div class="row">
+			<div class="inner-content">
+				<div class="logo-wrap">
+					<div class="grid">
+						<a href="#"><img src="images/client-image1.png" alt="client"></a>
+						<a href="#"><img src="images/client-image2.png" alt="client"></a>
+						<a href="#"><img src="images/client-image3.png" alt="client"></a>
+						<a href="#"><img src="images/client-image4.png" alt="client"></a>
+						<a href="#"><img src="images/client-image5.png" alt="client"></a>
+					</div>
+				</div><!--image-holder-->
+			</div>
+		</div>
+	</div>
+</section>
 
-        <div class="visual fade-up"><div class="placeholder"><img src="/mnt/data/frames/frame_0012.png" alt="frame"></div></div>
-      </div>
-    </section>
+<section id="featured-books">
+	<div class="container">
+		<div class="row">
+			<div class="col-md-12">
 
-  </main>
+			<div class="section-header align-center">
 
-  <!-- ===========================
-       Scripts: Starfield, Three.js DNA, small side DNA (orbiting), observers
-       =========================================================== -->
-  <script>
-  /* ===========================================================
-     Starfield canvas (2D) with mouse parallax
-     =========================================================== */
-  (function(){
-    const canvas = document.getElementById('starfield');
-    const ctx = canvas.getContext('2d');
-    let W = canvas.width = innerWidth;
-    let H = canvas.height = innerHeight;
-    let stars = [];
-    let mouseX = 0, mouseY = 0, px = 0, py = 0;
-    function rand(a,b){ return Math.random()*(b-a)+a; }
-    function init(){
-      W = canvas.width = innerWidth; H = canvas.height = innerHeight;
-      stars.length = 0;
-      const N = Math.floor((W*H)/7000);
-      for(let i=0;i<N;i++){
-        stars.push({ x: rand(0,W), y: rand(0,H), r: rand(0.4,1.6), vx: rand(-0.02,0.02), vy: rand(-0.01,0.01), a: rand(0.4,1) });
-      }
-    }
-    window.addEventListener('resize', init);
-    window.addEventListener('mousemove', (e)=>{ mouseX = (e.clientX - W/2) / (W/4); mouseY = (e.clientY - H/2) / (H/4); });
-    function draw(){
-      ctx.clearRect(0,0,W,H);
-      const g = ctx.createRadialGradient(W*0.3,H*0.2,10,W*0.6,H*0.6,Math.max(W,H));
-      g.addColorStop(0,'rgba(8,10,20,0.6)');
-      g.addColorStop(1,'rgba(2,3,8,1)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0,0,W,H);
-      px += (mouseX - px) * 0.08; py += (mouseY - py) * 0.08;
-      for(const s of stars){
-        s.x += s.vx * (1 + px*0.2);
-        s.y += s.vy * (1 + py*0.2);
-        if(s.x < -10) s.x = W + 10;
-        if(s.x > W + 10) s.x = -10;
-        if(s.y < -10) s.y = H + 10;
-        if(s.y > H + 10) s.y = -10;
-        ctx.beginPath();
-        ctx.globalAlpha = s.a;
-        ctx.fillStyle = 'white';
-        ctx.arc(s.x + px*6, s.y + py*6, s.r, 0, Math.PI*2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-      requestAnimationFrame(draw);
-    }
-    init(); draw();
-  })();
+				<h2 class="section-title">اصدارات معرض الكتاب 2026</h2>
+			</div>
 
-  /* ===========================================================
-     Three.js overlay: multiple small DNA helices floating and orbiting
-     (removed all geometric boxes/octas — only DNA + particles)
-     =========================================================== */
-  (function(){
-    const wrap = document.getElementById('three-wrap');
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x000000, 0.0045);
+			<div class="product-list" data-aos="fade-up">
+				<div class="row">
 
-    const camera = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, 0.1, 1000);
-    camera.position.set(0, 0, 80);
+					<div class="col-md-3">
+						<figure class="product-style">
+							<img src="images/book-12.webp" alt="Books" class="product-item">
+								<button type="button" class="add-to-cart" data-product-tile="add-to-cart">اصدار جديد</button>
+							<figcaption>
+								<h3>روايه مينتو اصدار جديد</h3>
+								<p>للكاتب عمرو عبد الحميد</p>
+								<div class="item-price">$ 90</div>
+							</figcaption>
+						</figure>
+					</div>
+				
+					<div class="col-md-3">
+						<figure class="product-style">
+							<img src="images/bookthatelwishah-131.webp" alt="Books" class="product-item">
+								<button type="button" class="add-to-cart" data-product-tile="add-to-cart">اصدار جديد</button>
+							<figcaption>
+								<h3>روايه ذات الوشاح الوردي </h3>
+								<p>للكاتبه نهي داوود</p>
+								<div class="item-price">$ 95</div>
+							</figcaption>
+						</figure>
+					</div>
 
-    const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-    renderer.setSize(innerWidth, innerHeight);
-    renderer.domElement.style.position = 'fixed';
-    renderer.domElement.style.inset = '0';
-    renderer.domElement.style.zIndex = '15';
-    renderer.domElement.style.pointerEvents = 'none';
-    wrap.appendChild(renderer.domElement);
+					<div class="col-md-3">
+						<figure class="product-style">
+							<img src="images/book-1326.jpg" alt="Books" class="product-item">
+								<button type="button" class="add-to-cart" data-product-tile="add-to-cart">اصدار جديد</button>
+							<figcaption>
+								<h3>روايه الزمهرير الجزء الخامس من سلسله ابابيل</h3>
+								<p>للكاتب احمد الحمدان</p>
+								<div class="item-price">$ 90</div>
+							</figcaption>
+						</figure>
+					</div>
+									
+					<div class="col-md-3">
+						<figure class="product-style">
+							<img src="images/book-1342.webp" alt="Books" class="product-item">
+								<button type="button" class="add-to-cart" data-product-tile="add-to-cart">اصدار جديد</button>
+							<figcaption>
+								<h3>روايه جريمه في رأس السيد هود</h3>
+								<p>للكاتبه مني سلامه</p>
+								<div class="item-price">$ 95.00</div>
+							</figcaption>
+						</figure>
+					</div>
 
-    // lights
-    const amb = new THREE.AmbientLight(0xffffff, 0.6); scene.add(amb);
-    const dir = new THREE.DirectionalLight(0xbfe6ff, 0.6); dir.position.set(10,10,10); scene.add(dir);
+			    </div><!--ft-books-slider-->				
+			</div><!--grid-->
 
-    // group for helices
-    const group = new THREE.Group(); scene.add(group);
 
-    // materials
-    const strandMat = new THREE.MeshPhysicalMaterial({ color:0xa7e0ff, metalness:0.1, roughness:0.2, transmission:0.6, transparent:true, opacity:0.6, clearcoat:0.2 });
-    const rungMat = new THREE.MeshStandardMaterial({ color:0xffe0fb, emissive:0xffd7f8, emissiveIntensity:0.5, transparent:true, opacity:0.7 });
+			</div><!--inner-content-->
+		</div>
+		
+		<div class="row">
+			<div class="col-md-12">
 
-    // helper to create single helix
-    function createHelix(turns=3.5, height=10, radius=1.2, segments=90){
-      const g = new THREE.Group();
-      const ptsA = [], ptsB = [];
-      for(let i=0;i<=segments;i++){
-        const t = i/segments * Math.PI*2 * turns;
-        const y = (i/segments - 0.5) * height;
-        const ax = Math.cos(t) * radius; const az = Math.sin(t) * radius;
-        const bx = Math.cos(t + Math.PI) * radius; const bz = Math.sin(t + Math.PI) * radius;
-        ptsA.push(new THREE.Vector3(ax, y, az));
-        ptsB.push(new THREE.Vector3(bx, y, bz));
-      }
-      const curveA = new THREE.CatmullRomCurve3(ptsA);
-      const curveB = new THREE.CatmullRomCurve3(ptsB);
-      const tubeA = new THREE.TubeGeometry(curveA, segments, 0.05, 6, false);
-      const tubeB = new THREE.TubeGeometry(curveB, segments, 0.05, 6, false);
-      const meshA = new THREE.Mesh(tubeA, strandMat);
-      const meshB = new THREE.Mesh(tubeB, strandMat);
-      g.add(meshA); g.add(meshB);
+			</div>		
+		</div>
+	</div>
+</section>
 
-      // rungs
-      for(let i=0;i<=segments;i+=Math.floor(segments/8)){
-        const a = ptsA[i], b = ptsB[i];
-        const dir = new THREE.Vector3().subVectors(b,a); const len = dir.length();
-        const mid = new THREE.Vector3().addVectors(a,b).multiplyScalar(0.5);
-        const geom = new THREE.CylinderGeometry(0.02,0.02,len,6);
-        const rung = new THREE.Mesh(geom, rungMat);
-        rung.position.copy(mid);
-        rung.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir.clone().normalize());
-        g.add(rung);
-      }
-      return g;
-    }
+<section id="اكثر الكتب مبيعاً" class="leaf-pattern-overlay">
+	<div class="corner-pattern-overlay"></div>
+	<div class="container">
+		<div class="row">
 
-    // create several helices with orbital properties (small DNAs orbiting)
-    const helices = [];
-    for(let i=0;i<18;i++){
-      const h = createHelix(3 + Math.random()*3, 8 + Math.random()*18, 0.8 + Math.random()*1.4, 90);
-      // assign orbital radius and angle and speed for each helix
-      const orbitR = 30 + Math.random()*140; // how far from center (spread across page)
-      const angle = Math.random()*Math.PI*2;
-      const speed = 0.002 + Math.random()*0.006; // small DNAs orbit faster than background breathing
-      h.userData = { orbitR, angle, speed, baseY: (Math.random()-0.5)*80 };
-      // initial position (use orbit)
-      h.position.set(Math.cos(angle)*orbitR, h.userData.baseY, Math.sin(angle)*orbitR);
-      const s = 0.35 + Math.random()*1.1;
-      h.scale.set(s,s,s);
-      group.add(h);
-      helices.push(h);
-    }
+			<div class="col-md-8 col-md-offset-2">
 
-    // particles
-    const ptsGeo = new THREE.BufferGeometry();
-    const ptsCount = 160;
-    const pos = new Float32Array(ptsCount*3);
-    for(let i=0;i<ptsCount;i++){
-      pos[i*3+0] = (Math.random()-0.5)*260;
-      pos[i*3+1] = (Math.random()-0.5)*160;
-      pos[i*3+2] = (Math.random()-0.5)*120;
-    }
-    ptsGeo.setAttribute('position', new THREE.BufferAttribute(pos,3));
-    const pts = new THREE.Points(ptsGeo, new THREE.PointsMaterial({ color:0xe8f6ff, size:0.6, transparent:true, opacity:0.85 }));
-    scene.add(pts);
+				<div class="row">
 
-    // mouse parallax
-    let mouseX = 0, mouseY = 0;
-    window.addEventListener('mousemove', (e)=>{
-      mouseX = (e.clientX - innerWidth/2) / (innerWidth/4);
-      mouseY = (e.clientY - innerHeight/2) / (innerHeight/4);
-    });
+					<div class="col-md-6">
+						<figure class="products-thumb">
+							<img src="images/book-1319.jpg" alt="book" class="single-image">
+						</figure>	
+					</div>
 
-    // animate: now orbits small DNAs faster around center, while slow breathing remains
-    let t = 0;
-    function animate(){
-      t += 0.0025;
-      // slight overall rotation for depth
-      group.rotation.y += 0.0006;
-      group.rotation.x = Math.sin(t*0.6)*0.02;
+					<div class="col-md-6">
+						<div class="product-entry">
+							<h2 class="section-title divider">اكثر الكتب مبيعاً</h2>
 
-      // orbit each helix around center using its speed
-      helices.forEach((h, idx)=>{
-        h.userData.angle += h.userData.speed; // advance angle
-        const a = h.userData.angle;
-        const r = h.userData.orbitR;
-        // compute orbit position (ellipse-ish)
-        const ox = Math.cos(a) * r;
-        const oz = Math.sin(a) * r * 0.85; // slight flatten for nicer motion
-        const oy = h.userData.baseY + Math.sin(t*0.3 + idx)*1.2; // small bob
-        h.position.set(ox, oy, oz);
-        // subtle self rotation
-        h.rotation.y += 0.003 + idx*0.0001;
-        h.rotation.x += 0.001 + idx*0.00005;
-      });
+							<div class="products-content">
+								<div class="author-name">ميرنا المهديه</div>
+								<h3 class="item-title">قضيه مخالب الفط</h3>
+								<p>الجزءالخامس من سلسله نوح الألفي.</p>
+								<div class="item-price">$ 95.00</div>
+								<div class="btn-wrap">
+							</div>
 
-      pts.rotation.y = group.rotation.y * 0.9;
+						</div>
+					</div>
 
-      // camera parallax based on mouse
-      camera.position.x += (mouseX*8 - camera.position.x) * 0.04;
-      camera.position.y += (-mouseY*6 - camera.position.y) * 0.04;
-      camera.lookAt(0,0,0);
+				</div>
+				<!-- / row -->
 
-      renderer.render(scene, camera);
-      requestAnimationFrame(animate);
-    }
+			</div>
 
-    animate();
+		</div>
+	</div>
+</section>
 
-    // window resize
-    window.addEventListener('resize', ()=> {
-      renderer.setSize(innerWidth, innerHeight);
-      camera.aspect = innerWidth / innerHeight;
-      camera.updateProjectionMatrix();
-    });
+<section id="popular-books" class="bookshelf">
+	<div class="container">
+	<div class="row">
+		<div class="col-md-12">
 
-  })();
+			<div class="section-header align-center">
+				<div class="title">
+					<span>Some quality items</span>
+				</div>
+				<h2 class="section-title">بعض كتبنا</h2>
+			</div>
+   
+			<ul class="tabs">
+			  <li data-tab-target="#all-genre" class="active tab">كل الكتب</li>
+			  <li data-tab-target="#business" class="tab">جديد</li>
+			  <li data-tab-target="#technology" class="tab">تنميه بشريه </li>
+			  <li data-tab-target="#romantic" class="tab">رومانسي</li>
+			  <li data-tab-target="#adventure" class="tab">ديني</li>
+			  <li data-tab-target="#fictional" class="tab">رعب</li>
+			</ul>
 
-  /* ===========================================================
-     Small side DNA (big DNA, left) - realistic self-rotation (multi-axis)
-     =========================================================== */
-  (function(){
-    const wrap = document.getElementById('dna-wrap');
-    const glow = document.getElementById('dna-glow');
-    if(!wrap) return;
+			<div class="tab-content">
+			  <div id="all-genre" data-tab-content class="جديد">
+			  	<div class="row">
 
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(35, wrap.clientWidth / wrap.clientHeight, 0.1, 1000);
-    camera.position.set(0,0,40);
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-1328.jpg" alt="Books" class="جديد">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">اسامه عبد الرءوف</button>
+							<figcaption>
+								<h3>نبي ارض الشمال</h3>
+								<p>للكاتب اسامه عبد الرءوف الشاذلي</p>
+								<div class="item-price">$ 90.00</div>
+							</figcaption>
+						</figure>
+					</div>
 
-    const renderer = new THREE.WebGLRenderer({ alpha:true, antialias:true });
-    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-    renderer.domElement.style.display = 'block';
-    wrap.appendChild(renderer.domElement);
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-154.jpeg" alt="Books" class="جديد">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">خوله حمدي</button>
+							<figcaption>
+								<h3>نار بلا شرار</h3>
+								<p>للكاتبه خوله حمدي</p>
+								<div class="item-price">$ 90.00</div>
+							</figcaption>
+						</figure>
+					</div>
 
-    const amb = new THREE.AmbientLight(0xffffff, 0.45); scene.add(amb);
-    const dir = new THREE.DirectionalLight(0xc8dfff, 0.7); dir.position.set(5,10,8); scene.add(dir);
-    const fill = new THREE.PointLight(0xffd6f5, 0.22); fill.position.set(-6,-6,10); scene.add(fill);
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-1346.jpg" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">شهد قربان</button>
+							<figcaption>
+								<h3>روايه البارون الجزءالثالث من سلسله 005</h3>
+								<p>شهد قربان</p>
+								<div class="item-price">$ 55.00</div>
+							</figcaption>
+						</figure>
+					</div>
 
-    // materials (soft & transparent)
-    const strandMat = new THREE.MeshPhysicalMaterial({
-      color:0x9bdcff,
-      metalness:0.04,
-      roughness:0.18,
-      transmission:0.85,
-      transparent:true,
-      opacity:0.48,
-      clearcoat:0.12,
-      emissive:0x2b7fbf,
-      emissiveIntensity:0.48
-    });
-    const rungMat = new THREE.MeshStandardMaterial({
-      color:0xffe6fb,
-      emissive:0xffd7f8,
-      emissiveIntensity:0.38,
-      transparent:true,
-      opacity:0.6
-    });
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-1393.jpeg" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">احمد الحمدان</button>
+							<figcaption>
+								<h3>روايه آزر </h3>
+								<p>روايه منفرده للكاتب احمد الحمدان</p>
+								<div class="item-price">$ 60.00</div>
+							</figcaption>
+						</figure>
+					</div>
 
-    // build the big helix
-    function buildHelix(turns=6, height=30, radius=3.6, segments=140){
-      const g = new THREE.Group();
-      const ptsA = [], ptsB = [];
-      for(let i=0;i<=segments;i++){
-        const t = i/segments * Math.PI*2 * turns;
-        const y = (i/segments - 0.5) * height;
-        const ax = Math.cos(t) * radius, az = Math.sin(t) * radius;
-        const bx = Math.cos(t + Math.PI) * radius, bz = Math.sin(t + Math.PI) * radius;
-        ptsA.push(new THREE.Vector3(ax, y, az));
-        ptsB.push(new THREE.Vector3(bx, y, bz));
-      }
-      const curveA = new THREE.CatmullRomCurve3(ptsA);
-      const curveB = new THREE.CatmullRomCurve3(ptsB);
-      const tubeA = new THREE.TubeGeometry(curveA, segments, 0.14, 8, false);
-      const tubeB = new THREE.TubeGeometry(curveB, segments, 0.14, 8, false);
-      const meshA = new THREE.Mesh(tubeA, strandMat);
-      const meshB = new THREE.Mesh(tubeB, strandMat);
-      g.add(meshA); g.add(meshB);
+				</div>
+				<div class="row">
 
-      // rungs
-      for(let i=0;i<=segments;i+=Math.floor(segments/10)){
-        const a = ptsA[i], b = ptsB[i];
-        const dir = new THREE.Vector3().subVectors(b,a); const len = dir.length();
-        const mid = new THREE.Vector3().addVectors(a,b).multiplyScalar(0.5);
-        const geom = new THREE.CylinderGeometry(0.06,0.06,len,8);
-        const rung = new THREE.Mesh(geom, rungMat);
-        rung.position.copy(mid);
-        rung.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir.clone().normalize());
-        g.add(rung);
-      }
-      return g;
-    }
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-1305.jpeg" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">اسامه المسلم</button>
+							<figcaption>
+								<h3>روايه هذا ما حدث معها مرتبطه بروايه خوف و هذا ما حدث معه</h3>
+								<p>اسامه المسلم</p>
+								<div class="item-price">$ 95</div>
+							</figcaption>
+						</figure>
+					</div>
 
-    const helix = buildHelix(6, 30, 3.6, 140);
-    helix.scale.set(0.95,0.95,0.95);
-    helix.rotation.y = Math.PI*0.05;
-    scene.add(helix);
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-11.webp" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">يوسف عماد</button>
+							<figcaption>
+								<h3>مشفي ليفان </h3>
+								<p>للكاتب دوسف عماد</p>
+								<div class="item-price">$90.00</div>
+							</figcaption>
+						</figure>
+					</div>
 
-    // faint glow points
-    const glowGeo = new THREE.BufferGeometry();
-    const glowCount = 46;
-    const glowPos = new Float32Array(glowCount*3);
-    for(let i=0;i<glowCount;i++){
-      const r = 3.2 + Math.random()*3.3;
-      const theta = Math.random()*Math.PI*2;
-      const y = (Math.random()-0.5)*28;
-      glowPos[i*3+0] = Math.cos(theta)*r;
-      glowPos[i*3+1] = y;
-      glowPos[i*3+2] = Math.sin(theta)*r;
-    }
-    glowGeo.setAttribute('position', new THREE.BufferAttribute(glowPos,3));
-    const glowMat = new THREE.PointsMaterial({ size: 0.7, color:0xcfefff, transparent:true, opacity:0.42 });
-    const glowPoints = new THREE.Points(glowGeo, glowMat);
-    scene.add(glowPoints);
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-110.webp" alt="book-110.webp" class="book-110.webp">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">رحمه نبيل</button>
+							<figcaption>
+								<h3>قصر الخواجه</h3>
+								<p>للكاتبه رحمه نبيل</p>
+								<div class="item-price">$ 90.00</div>
+							</figcaption>
+						</figure>
+					</div>
 
-    // mouse parallax
-    let mx = 0, my = 0;
-    window.addEventListener('mousemove', (e)=>{
-      mx = (e.clientX - innerWidth/2) / (innerWidth/3);
-      my = (e.clientY - innerHeight/2) / (innerHeight/3);
-    });
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-1394.webp" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">هدير كوكه</button>
+							<figcaption>
+								<h3>روايه كوضوح التوت</h3>
+								<p>للكاتبه:هدير كوكه</p>
+								<div class="item-price">$ 85.00</div>
+							</figcaption>
+						</figure>
+					</div>
 
-    // animation: realistic multi-axis self-rotation (only change requested)
-    let tt = 0;
-    function anim(){
-      tt += 0.0016; // slow time step
-      // realistic rotation around multiple axes
-      helix.rotation.y += 0.0012;      // yaw (main)
-      helix.rotation.x += 0.00055;     // pitch (subtle)
-      helix.rotation.z += 0.00038;     // roll (very subtle)
-      // breathing tilt
-      helix.rotation.x += Math.sin(tt*0.6)*0.0008;
-      // subtle parallax on lights
-      dir.position.x += (mx*2 - dir.position.x) * 0.03;
-      dir.position.y += (-my*1 - dir.position.y) * 0.02;
-      fill.position.x += (mx*-1.4 - fill.position.x) * 0.02;
-      fill.position.y += (-my*0.9 - fill.position.y) * 0.02;
-      glowPoints.rotation.y = helix.rotation.y * 0.6;
-      renderer.render(scene, camera);
-      requestAnimationFrame(anim);
-    }
+		    	</div>
 
-    anim();
+			  </div>
+			  <div id="business" data-tab-content>
+			  	<div class="row">
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-15.webp" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">احمد يونس</button>
+							<figcaption>
+								<h3>روايه:نادر فوده 9</h3>
+								<p>للكاتب:احمد يونس</p>
+								<div class="item-price">$ 90.00</div>
+							</figcaption>
+						</figure>
+					</div>
 
-    window.addEventListener('resize', ()=> {
-      renderer.setSize(wrap.clientWidth, wrap.clientHeight);
-      camera.aspect = wrap.clientWidth / wrap.clientHeight;
-      camera.updateProjectionMatrix();
-    });
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-18.webp" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">دعاء عبد الرحمن</button>
+							<figcaption>
+								<h3>ظل النعيم الجزء الثاني من داو</h3>
+								<p>للكاتبه:دعاء عبد الرحمن</p>
+								<div class="item-price">$ 90.00</div>
+							</figcaption>
+						</figure>
+					</div>
 
-  })();
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-167.jpg" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">مريم الحيسي</button>
+							<figcaption>
+								<h3>اكتب حتي لا اصاب بالجنون</h3>
+								<p>للكاتبه:مريم الحيسي</p>
+								<div class="item-price">$130.00</div>
+							</figcaption>
+						</figure>
+					</div>
 
-  /* ===========================================================
-     Intersection Observer for fade-up animation on sections
-     =========================================================== */
-  (function(){
-    const els = document.querySelectorAll('.fade-up');
-    const io = new IntersectionObserver((entries)=>{
-      for(const e of entries){
-        if(e.isIntersecting) e.target.classList.add('in'); else e.target.classList.remove('in');
-      }
-    }, { threshold: 0.18 });
-    els.forEach(el => io.observe(el));
-  })();
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-171.jpg" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">عبد الرحمن محمد</button>
+							<figcaption>
+								<h3>روايه:لوكانده الجن</h3>
+								<p>للكاتب:عبد الرحمن محمد</p>
+								<div class="item-price">$95.00</div>
+							</figcaption>
+						</figure>
+					</div>
 
-  /* ===========================================================
-     Videos: keep autoplay/loop; optional pausing when offscreen
-     =========================================================== */
-  (function(){
-    const vids = document.querySelectorAll('video.bg-video');
-    const io = new IntersectionObserver((entries)=>{
-      for(const e of entries){
-        const v = e.target;
-        if(e.intersectionRatio > 0.4){
-          v.play().catch(()=>{});
-        } else {
-          // v.pause(); // kept commented intentionally
-        }
-      }
-    }, { threshold:[0.25,0.5,0.75] });
-    vids.forEach(v=>io.observe(v));
-  })();
+		    	 </div>
+			  </div>
 
-  </script>
+			  <div id="technology" data-tab-content>
+			  	<div class="row">
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-11.png" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">توماس إريكسون</button>
+							<figcaption>
+								<h3>محاط بالمرضي النفسيين</h3>
+								<p>توماس إريكسون</p>
+								<div class="item-price">$ 55.00</div>
+							</figcaption>
+						</figure>
+					</div>
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-15.jpg" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">محمد طارق</button>
+							<figcaption>
+								<h3>افكار تجعلك تحب الحياه</h3>
+								<p>محمد طارق</p>
+								<div class="item-price">$ 55.00</div>
+							</figcaption>
+						</figure>
+					</div>
+
+
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-13160.jpg" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">توماس إريكسون</button>
+							<figcaption>
+								<h3>محاط بالحمقي</h3>
+								<p>توماس إريكسون </p>
+								<div class="item-price">$ 55.00</div>
+							</figcaption>
+						</figure>
+					</div>
+
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-119.jpg" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">جورج كلاسون</button>
+							<figcaption>
+								<h3>اغني رجل في بابل</h3>
+								<p>جورج كلاسون</p>
+								<div class="item-price">$ 55.00</div>
+							</figcaption>
+						</figure>
+					</div>
+		    	 </div>
+			  </div>
+
+			  <div id="romantic" data-tab-content>
+			  	<div class="row">
+		    	  <div class="col-md-3">
+			    	  <figure class="product-style">
+							<img src="images/book-1315.jpeg" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">احمد الحمدان</button>
+							<figcaption>
+								<h3>انت كل اشيائي الجميله</h3>
+								<p>احمد الحمدان</p>
+								<div class="item-price">$ 55.00</div>
+							</figcaption>
+						</figure>
+					</div>
+
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-122.jpg" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">ساندرا سراج</button>
+							<figcaption>
+								<h3>إلي مالا نهايه</h3>
+								<p>للكاتبه ساندرا سراج</p>
+								<div class="item-price">$ 60.00</div>
+							</figcaption>
+						</figure>
+					</div>
+
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-134.jpg" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">ساندرا سراج</button>
+							<figcaption>
+								<h3>ماذا لو للكاتبه ساندرا سراج</h3>
+								<p>ساندرا سراج</p>
+								<div class="item-price">$ 55.00</div>
+							</figcaption>
+						</figure>
+					</div>
+
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-1323.jpg" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">احمد الحمدان</button>
+							<figcaption>
+								<h3>ردني إليك</h3>
+								<p>احمد الحمدان</p>
+								<div class="item-price">$ 55.00</div>
+							</figcaption>
+						</figure>
+					</div>
+		    	 </div>
+			  </div>
+
+			  <div id="adventure" data-tab-content>
+			  	<div class="row">
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-144.jpg" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">ادهم شرقاوي</button>
+							<figcaption>
+								<h3>رسائل من القرأن </h3>
+								<p>ادهم شرقاوي</p>
+								<div class="item-price">$ 55.00</div>
+							</figcaption>
+						</figure>
+					</div>
+
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-154.jpg" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">ادهم شرقاوي</button>
+							<figcaption>
+								<h3>رسائل من النبي</h3>
+								<p>ادهم شرقاوي</p>
+								<div class="item-price">$ 55.00</div>
+							</figcaption>
+						</figure>
+					</div>
+		    	 </div>
+			  </div>
+
+			  <div id="fictional" data-tab-content>
+			  	<div class="row">
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-137.jpeg" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">مريم الحيسي</button>
+							<figcaption>
+								<h3>انني اتعفن رعبا</h3>
+								<p>مريم الحيسي</p>
+								<div class="item-price">$ 120.00</div>
+							</figcaption>
+						</figure>
+					</div>
+
+				  	<div class="col-md-3">
+					  	<figure class="product-style">
+							<img src="images/book-135.jpeg" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">معن بن هلال</button>
+							<figcaption>
+								<h3>بيت الخناس</h3>
+								<p>معن بن هلال</p>
+								<div class="item-price">$ 120.00</div>
+							</figcaption>
+						</figure>
+					</div>
+		    	 </div>
+			  </div>
+
+			</div>
+
+		</div><!--inner-tabs-->
+			
+		</div>
+	</div>
+</section>
+
+<section id="quotation" class="align-center">
+	<div class="inner-content">
+		<h2 class="section-title divider">مكتبه آسيل</h2>
+		<blockquote data-aos="fade-up">
+			<q>تقدم لكم الكثير من الكتب المشوقه و العروض</q>
+		
+		</blockquote>
+	</div>		
+</section>
+
+<section id="special-offer" class="bookshelf">
+
+	<div class="section-header align-center">
+		<div class="title">
+		</div>
+		<h2 class="section-title"> عروض مكتبه آسيل</h2>
+	</div>
+
+	<div class="container">
+		<div class="row">
+			<div class="inner-content">	
+				<div class="product-list" data-aos="fade-up">
+					<div class="grid product-grid">				
+						<figure class="product-style">
+							<img src="images/book-13.jpeg" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">ميرنا المهدي</button>
+							<figcaption>
+								<h3>جاز وروك</h3>
+								<p>ميرنا المهدي</p>
+								<div class="item-price">
+								<span class="prev-price">$ 80.00</span>$ 65.00</div>
+							</figcaption>
+						</figure>
+					
+						<figure class="product-style">
+							<img src="images/book-114.jpeg" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">اسامه المسلم</button>
+							<figcaption>
+								<h3>سلسله بساتين عربستان</h3>
+								<p>اسامه المسلم</p>
+								<div class="item-price">
+								<span class="prev-price">$ 600.00</span>$ 530.00</div>
+							</figcaption>
+						</figure>
+					
+						<figure class="product-style">
+							<img src="images/book-117.jpg" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">عثمان عابد</button>
+							<figcaption>
+								<h3>سفاح الأزقه</h3>
+								<p>عثمان عابد</p>
+								<div class="item-price">
+								<span class="prev-price">$70.00</span>$ 55.00</div>
+							</figcaption>
+						</figure>
+					
+						<figure class="product-style">
+							<img src="images/book-165.jpg" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">عبد الرحمن محمد</button>
+							<figcaption>
+								<h3>حارس المشرحه</h3>
+								<p>عبد الرحمن محمد</p>
+								<div class="item-price">
+								<span class="prev-price">$ 120.00</span> $ 85.00 </div>
+							</figcaption>
+						</figure>
+
+						<figure class="product-style">
+							<img src="images/book-1.jpg" alt="Books" class="product-item">
+							<button type="button" class="add-to-cart" data-product-tile="add-to-cart">جلال العوام</button>
+							<figcaption>
+								<h3>علمتني سوره يوسف</h3>
+								<p>جلال العوام</p>
+								<div class="item-price">
+								<span class="prev-price">$ 120.00</span> $ 85.00 </div>
+							</figcaption>
+						</figure>					
+					</div><!--grid-->
+				</div>
+			</div><!--inner-content-->
+		</div>
+	</div>
+</section>
+
+<section id="subscribe">
+	<div class="container">
+		<div class="row">
+
+			<div class="col-md-8 col-md-offset-2">
+				<div class="row">
+
+					<div class="col-md-6">
+
+<div class="title-element">
+    <h2 class="section-title divider">اشترك في قناه الواتس</h2>
+    <a href="https://whatsapp.com/channel/0029Vb02vVmDDmFcMcNADm1x">اضغط هنا للانضمام</a>
+</div>
+
+					</div>
+
+
+					</div>
+					
+				</div>
+			</div>
+			
+		</div>
+	</div>
+</section>
+
+<section id="latest-blog">
+	<div class="container">
+		<div class="row">
+			<div class="col-md-12">
+
+				<div class="section-header align-center">
+					<div class="title">
+	
+					</div>
+
+				</div>
+
+				<div class="row">
+
+					<div class="col-md-4">
+
+						<article class="column" data-aos="fade-up">
+
+							<figure>
+
+								</div><!--links-element-->
+
+							</div>
+						</article>
+						
+					</div>
+					<div class="col-md-4">
+
+							<div class="post-item">	
+			
+							    <h3><a href="https://whatsapp.com/channel/0029Vb02vVmDDmFcMcNADm1x">اشترك لمتابعه كل جديد</a></h3>
+
+							    <div class="links-element">
+								    <div class="categories">facebook</div>
+								    <div class="social-links">
+										<ul>
+											<li>
+												<a href="https://www.facebook.com/profile.php?id=61579745159192"><i class="icon icon-facebook"></i></a>
+											</li>
+										</ul>
+									</div>
+								</div><!--links-element-->
+
+							</div>
+						</article>
+						
+
+							</div>
+						</article>
+						
+					</div>
+
+				</div>
+
+				<div class="row">
+
+				</div>
+
+			</div>	
+		</div>
+	</div>
+</section>
+
+<footer id="footer">
+	<div class="container">
+		<div class="row">
+
+			<div class="col-md-4">
+				
+				<div class="footer-item">
+					<div class="company-brand">
+						<img src="images/logo3.png" alt="logo" class="footer-logo">
+						<p>تواصل معنا</p>
+					</div>
+				</div>
+				
+			</div>
+
+
+
+			<div class="col-md-2">
+
+					</ul>
+				</div>
+
+			</div>
+			<div class="col-md-2">
+
+				<div class="footer-menu">
+
+					<ul class="menu-list">
+						<li class="menu-item">
+
+						</li>
+						<li class="menu-item">
+							<p>"+20 11 52518821رقم الدعم"</p>
+						</li>
+
+						<li class="menu-item">
+							<a href="https://whatsapp.com/channel/0029Vb02vVmDDmFcMcNADm1x">اشترك في قناه الواتس لمتابعه كل جديد</a>
+						</li>
+					</ul>
+				</div>
+
+			</div>
+
+		</div>
+		<!-- / row -->
+
+	</div>
+</footer>
+
+<div id="footer-bottom">
+	<div class="container">
+		<div class="row">
+			<div class="col-md-12">
+
+				<div class="copyright">
+					<div class="row">
+
+
+
+						<div class="col-md-6">
+							<div class="social-links align-right">
+				
+								</ul>
+							</div>
+						</div>
+
+					</div>
+				</div><!--grid-->
+
+			</div><!--footer-bottom-content-->
+		</div>
+	</div>
+</div>
+
+<script src="js/jquery-1.11.0.min.js"></script>
+<script src="js/plugins.js"></script>
+<script src="js/script.js"></script>
+
 </body>
-</html>
+</html>	
